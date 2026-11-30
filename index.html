@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Sign-in landing page</title>
+<style>
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 2rem 1rem; background: #f6f6f4; color: #1c1c1a; }
+  main { max-width: 40rem; margin: 0 auto; background: #fff; border: 1px solid #d9d9d4; border-radius: 10px; padding: 1.5rem; }
+  h1 { font-size: 1.25rem; margin: 0 0 .75rem; }
+  textarea { width: 100%; box-sizing: border-box; height: 6.5rem; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; padding: .6rem; border: 1px solid #b9b9b2; border-radius: 6px; resize: vertical; }
+  button { font: inherit; font-weight: 600; margin-top: .75rem; padding: .6rem 1.1rem; border: 0; border-radius: 6px; background: #1c1c1a; color: #fff; cursor: pointer; }
+  #timer { font-weight: 600; }
+  .late { color: #a11a1a; }
+  .muted { color: #5e5e58; font-size: .9rem; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <section id="idle">
+    <h1>Sign-in landing page</h1>
+    <p>This page exists only as the address a sign-in returns to. It holds no data, sends nothing anywhere and does nothing when opened directly.</p>
+  </section>
+  <section id="landed" hidden>
+    <h1>Copy this address and paste it into the waiting script</h1>
+    <p>The code in it lapses <span id="timer">in 30 seconds</span>.</p>
+    <textarea id="addr" readonly></textarea>
+    <button id="copy" type="button">Copy address</button>
+    <p id="done" class="muted" hidden>Copied. Paste it into the Terminal window and press Enter.</p>
+    <p class="muted">Nothing on this page is sent anywhere. The code is useless without the secret kept on your own computer.</p>
+  </section>
+  <section id="refused" hidden>
+    <h1>The sign-in was not completed</h1>
+    <p>The address carries an error and no code: <code id="err"></code>. Run the script again.</p>
+  </section>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var show = function (id) { ['idle', 'landed', 'refused'].forEach(function (s) { document.getElementById(s).hidden = s !== id; }); };
+  if (q.get('code')) {
+    show('landed');
+    var box = document.getElementById('addr'), left = 30, t = document.getElementById('timer');
+    box.value = location.href;
+    box.focus(); box.select();
+    var tick = setInterval(function () {
+      left -= 1;
+      if (left > 0) { t.textContent = 'in ' + left + ' seconds'; return; }
+      clearInterval(tick);
+      t.textContent = 'after 30 seconds, which have passed. If the script refuses it, run the script again';
+      t.className = 'late';
+    }, 1000);
+    document.getElementById('copy').addEventListener('click', function () {
+      var ok = function () { document.getElementById('done').hidden = false; };
+      box.select();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(ok, function () { document.execCommand('copy'); ok(); });
+      else { document.execCommand('copy'); ok(); }
+    });
+  } else if (q.get('error')) {
+    show('refused');
+    document.getElementById('err').textContent = q.get('error');
+  }
+})();
+</script>
+</body>
+</html>
